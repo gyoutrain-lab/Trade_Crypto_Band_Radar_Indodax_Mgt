@@ -8,7 +8,9 @@ addEventListener("pagehide",()=>CATAT("halaman ditutup atau dimuat ulang"));
 window.LAPORAN=()=>["LAPORAN BAND RADAR",navigator.userAgent].concat(baca()).join("\n")})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Band Radar · Crypto</title>
 <script>/* ISI alamat proxy Indodax di antara tanda kutip, contoh "https://nama-anda.vercel.app" */
-window.IDX_PROXY=window.IDX_PROXY||"https://band-radar-eight.vercel.app";</script>
+window.IDX_PROXY=window.IDX_PROXY||"https://band-radar-eight.vercel.app";
+(function(){var f=window.fetch.bind(window);window.fetch=function(u,o){var m=typeof u==="string"&&u.match(/symbol=([A-Z0-9]+)SATUSDT/);if(!m)return f(u,o);
+return f(u.replace(m[0],"symbol="+m[1]+"BTC"),o).then(function(r){if(!r.ok||!/klines|aggTrades/.test(u))return r;return r.json().then(function(a){if(u.indexOf("aggTrades")>=0)a.forEach(function(t){t.p=String(+(t.p*1e8).toFixed(4))});else a.forEach(function(k){for(var i=1;i<5;i++)k[i]=String(+(k[i]*1e8).toFixed(4))});return new Response(JSON.stringify(a),{status:200,headers:{"Content-Type":"application/json"}})})})}})();</script>
 <link rel="manifest" href="https://gyoutrain-lab.github.io/Trade_Crypto_Band_Radar_Indodax_Mgt/manifest.webmanifest">
 <meta name="description" content="Analisis Bollinger Band crypto: sinyal, sesi trading, dan jadwal berita utama."><meta name="theme-color" content="#070b15">
 
@@ -184,7 +186,7 @@ const tooCostly=sp>MAXCOST*I.atr[N-1]*2;
 return{ok:true,hist,stat:S,recent,now:now?{g:now.g,name:name(now.g),stat:stats(now.tr)}:null,verdict,live,tooCostly,costAtr:sp/I.atr[N-1],from:c[Math.floor(N*.4)].t,to:c[N-1].t,bars:N,tested:all.length}}
 return{run,stats,name,ind,SETUPS,EXITS}
 })();
-const $=q=>document.querySelector(q),PIP=s=>({DOGE:1e-5,XRP:1e-4,ADA:1e-4})[s.slice(3,-3)]||.01,NM=s=>s.slice(3,-3)+(s.startsWith("idx")?"/IDR":"/USDT"),QTY={BTC:.001,ETH:.01,SOL:.5,BNB:.1,XRP:30,DOGE:500,ADA:200},OZ=new Proxy({},{get:(_,s)=>s.startsWith("idx")?(LASTPX[s]?1e6/LASTPX[s]:0):QTY[s.slice(3,-3)]}),SP=new Proxy({},{get:(_,s)=>(LASTPX[s]||0)*.001}),LASTPX={},URLS=["binance"],
+const $=q=>document.querySelector(q),PIP=s=>({DOGE:1e-5,XRP:1e-4,ADA:1e-4})[s.slice(3,-3)]||.01,NM=s=>{const b=s.slice(3,-3);return b.length>3&&b.endsWith("SAT")?b.slice(0,-3)+"/BTC (sat)":b+(s.startsWith("idx")?"/IDR":"/USDT")},QTY={BTC:.001,ETH:.01,SOL:.5,BNB:.1,XRP:30,DOGE:500,ADA:200},OZ=new Proxy({},{get:(_,s)=>s.startsWith("idx")?(LASTPX[s]?1e6/LASTPX[s]:0):QTY[s.slice(3,-3)]}),SP=new Proxy({},{get:(_,s)=>(LASTPX[s]||0)*.001}),LASTPX={},URLS=["binance"],
 API="https://data-api.binance.vision/api/v3/",TF={60:"1m",180:"3m",300:"5m",900:"15m",1800:"30m",3600:"1h",7200:"2h",14400:"4h",86400:"1d"},
 WebSocket=class{constructor(){this.readyState=0;this.feeds=[];setTimeout(()=>{this.readyState=1;this.onopen&&this.onopen()},0)}
 emit(o){this.onmessage&&this.onmessage({data:JSON.stringify(o)})}
@@ -200,11 +202,11 @@ if(q.style==="ticks"){const a=await get("aggTrades?symbol="+b+"&limit="+Math.min
 const a=await get("klines?symbol="+b+"&interval="+TF[q.granularity]+"&limit="+Math.min(q.count,1000)+end);if(!a.length)return;
 if(!q.end||q.end==="latest")LASTPX[id]=+a[a.length-1][4];
 this.emit({...echo,candles:a.map(z=>({epoch:z[0]/1000,open:z[1],high:z[2],low:z[3],close:z[4]}))});
-if(q.subscribe&&this.readyState===1){const w=new window.WebSocket("wss://data-stream.binance.vision/ws/"+b.toLowerCase()+"@kline_"+TF[q.granularity]);this.feeds.push(w);
-w.onmessage=m=>{const k=JSON.parse(m.data).k;LASTPX[id]=+k.c;this.emit({ohlc:{open_time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c,granularity:q.granularity}})};w.onclose=()=>{if(this.readyState===1){this.close(true);this.onclose&&this.onclose()}}}
+if(q.subscribe&&this.readyState===1){const w=new window.WebSocket("wss://data-stream.binance.vision/ws/"+b.replace(/SATUSDT$/,"BTC").toLowerCase()+"@kline_"+TF[q.granularity]);this.feeds.push(w);
+w.onmessage=m=>{const k=JSON.parse(m.data).k;if(/SATUSDT$/.test(b))["o","h","l","c"].forEach(n=>k[n]=String(+(k[n]*1e8).toFixed(4)));LASTPX[id]=+k.c;this.emit({ohlc:{open_time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c,granularity:q.granularity}})};w.onclose=()=>{if(this.readyState===1){this.close(true);this.onclose&&this.onclose()}}}
 }catch(e){if(this.readyState===1&&q.subscribe){
 /* Binance diblokir atau tidak terjangkau: pakai pasangan IDR yang sama lewat proxy Indodax */
-if(window.KEIDX&&navigator.onLine!==false&&(e.name==="TypeError"||e.name==="TimeoutError"||/^(403|451)$/.test(e.message))){CATAT("Binance gagal ("+e.message+"), pindah ke Indodax "+id.slice(3,-3));window.KEIDX(id.slice(3,-3));return}
+if(window.KEIDX&&!/SATUSDT$/.test(b)&&navigator.onLine!==false&&(e.name==="TypeError"||e.name==="TimeoutError"||/^(403|451)$/.test(e.message))){CATAT("Binance gagal ("+e.message+"), pindah ke Indodax "+id.slice(3,-3));window.KEIDX(id.slice(3,-3));return}
 this.readyState=3;this.onclose&&this.onclose()}}}
 close(){this.readyState=3;this.feeds.forEach(w=>{w.onclose=w.onmessage=null;w.close()})}};
 let sym="cryBTCUSD",gr=60,C=[],ws=null,ui=0,timer=0,dirty=true,seen=0;
@@ -1427,7 +1429,7 @@ vol();setInterval(vol,60000);document.addEventListener("change",vol);box.addEven
 /* ==== Screener: tambahan, memakai fungsi, setup dan aturan aplikasi ini ==== */
 (()=>{const h=(t,a)=>Object.assign(document.createElement(t),a),btn=h("button",{type:"button",textContent:"Screener"}),pan=h("div",{id:"scr",hidden:true});
 document.head.append(h("style",{textContent:"#scrB{position:fixed;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:15;background:#f5b942;color:#131000;font-weight:700}#scr{position:fixed;inset:0;z-index:16;overflow:auto;background:#070b15;padding:12px}#scr[hidden]{display:none}#scrO{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start;margin-top:8px}#scrO section{border:1px solid #33415e;border-radius:12px;padding:8px}#scrO button{display:block;width:100%;text-align:left;margin-top:6px;border-left:4px solid var(--c)}"}));
-btn.id="scrB";pan.innerHTML="<div class='row'><b>Screener SMC + kategori JSON</b> <small>versi 12</small><label>Sumber <select id='scrE'><option value='bn'>Binance (USDT)</option><option value='idx'>Indodax (IDR)</option></select></label><label>Proxy Indodax (opsional) <input id='scrP' type='url' placeholder='https://…workers.dev'></label><label>Volume 24j min (juta, USDT/IDR) <input id='scrV' type='number' value='5' min='0'></label><button type='button' id='scrG'>Pindai</button><button type='button' id='scrX'>Tutup</button><button type='button' id='scrL'>Salin laporan</button></div><small id='scrS'></small><div id='scrF'></div><div id='scrO'></div>";
+btn.id="scrB";pan.innerHTML="<div class='row'><b>Screener SMC + kategori JSON</b> <small>versi 19</small><label>Sumber <select id='scrE'><option value='bn'>Binance (USDT)</option><option value='idx'>Indodax (IDR)</option></select></label><label>Proxy Indodax (opsional) <input id='scrP' type='url' placeholder='https://…workers.dev'></label><label>Volume 24j min (juta, USDT/IDR) <input id='scrV' type='number' value='5' min='0'></label><button type='button' id='scrG'>Pindai</button><button type='button' id='scrX'>Tutup</button><button type='button' id='scrL'>Salin laporan</button></div><small id='scrS'></small><div id='scrF'></div><div id='scrO'></div>";
 document.body.append(btn,pan);let run=0,timer=0;const q=id=>pan.querySelector("#"+id),STABLE=/^(USDC|FDUSD|TUSD|BUSD|DAI|EUR|USDP|USD1|AEUR|XUSD|USDE|RLUSD)$/,
 get=async p=>{const r=await fetch(API+p);if(!r.ok)throw Error("HTTP "+r.status);return r.json()};
 /* C dan sym dipinjam sebentar (sinkron) lalu dikembalikan, grafik tidak terganggu */
@@ -1474,7 +1476,7 @@ if(r.lv)a.push("<b class='lc "+(r.lv.d>0?"b":"j")+"'>"+(NAMA3[r.lv.n]||"AJAR")+"
 if(r.m)a.push("<b class='lc "+(r.m.v>0?"b":"j")+"'>JSON "+Math.round(r.m.x/14*100)+"% "+arah(r.m.v)+"</b> "+umur(r.m.age));
 if(r.datar)a.push("<b class='lc'>SIDEWAYS</b>");return a.join(" · ")||"Tanpa level"};
 function card(r){const U=r.U,S=r.S,g=U.g,p=v=>v.toLocaleString("id-ID",{maximumSignificantDigits:6}),K=KLP[r.klp],kurang=U.list.filter(x=>!x[0]).map(x=>x[1]).concat(U.m?[]:["konfirmasi"],S.tier==="C"?["likuiditas C"]:[]);
-return "<button type='button' class='kc' style='--c:"+K[1]+"' data-b='"+r.base+"' data-px='"+r.px+"'><span><b>"+r.base+"</b>/"+(r.x?"IDR":"USDT")+"</span><em><b style='color:"+K[1]+"'>"+K[0]+"</b> · "+U.n+"/6 · +"+U.m+"</em><small>"+lencana(r)+"</small><span>"+p(r.px)+"</span><em>"+(S.tier?"Likuiditas "+S.tier+" · spread "+(S.sp*100).toFixed(1)+"%":"")+"</em>"+(g&&!U.batal?"<small>Entry "+p(g.e)+" · SL "+p(g.sl)+" · TP "+p(3*g.e-2*g.sl)+"</small>":"<small>Belum ada Entry/SL</small>")+(kurang.length&&U.d>0?"<small class='kr'>Kurang: "+kurang.join(", ")+"</small>":"")+"</button>"}
+return "<button type='button' class='kc' style='--c:"+K[1]+"' data-b='"+r.base+"' data-px='"+r.px+"'><span><b>"+(r.x?r.base+"</b>/IDR":NM("cry"+r.base+"USD")+"</b>")+"</span><em><b style='color:"+K[1]+"'>"+K[0]+"</b> · "+U.n+"/6 · +"+U.m+"</em><small>"+lencana(r)+"</small><span>"+p(r.px)+"</span><em>"+(S.tier?"Likuiditas "+S.tier+" · spread "+(S.sp*100).toFixed(1)+"%":"")+"</em>"+(g&&!U.batal?"<small>Entry "+p(g.e)+" · SL "+p(g.sl)+" · TP "+p(3*g.e-2*g.sl)+"</small>":"<small>Belum ada Entry/SL</small>")+(kurang.length&&U.d>0?"<small class='kr'>Kurang: "+kurang.join(", ")+"</small>":"")+"</button>"}
 function show(R){akhir=R;const a=R.filter(r=>r.U&&(r.m||r.sig||r.lv)),urut=Object.keys(KLP);a.forEach(r=>r.klp=kelompok(r));
 a.sort((x,y)=>urut.indexOf(x.klp)-urut.indexOf(y.klp)||(x.lv&&x.lv.n||9)-(y.lv&&y.lv.n||9)||y.U.skor-x.U.skor);
 const J=bacaU(),tp=J.filter(q=>q.res==="TP").length,sl=J.filter(q=>q.res==="SL").length,inK=(r,k)=>k==="SEMUA"||r.klp===k,L=a.filter(r=>inK(r,flt)&&LVF[flv][1](r)),
@@ -1505,13 +1507,14 @@ q("scrS").textContent="Indodax "+TF[g]+": memindai "+(++done)+"/"+list.length;sh
 q("scrS").textContent="Indodax "+TF[g]+". "+done+" pasangan, "+sepi+" dilewati karena sepi, "+fail+" gagal. "+(sepi>done/2?"Banyak pasangan sepi di timeframe ini: coba 1h atau 4h. ":"")+new Date().toLocaleTimeString("id-ID");timer=setTimeout(scan,(g-(Date.now()/1000)%g+4)*1000)}
 catch(e){if(id!==run)return;q("scrS").textContent=/github\.io$/.test(location.hostname)&&!rapikan(window.IDX_PROXY)&&!rapikan(q("scrP").value)?"GitHub Pages tidak bisa mengambil data Indodax sendiri. Isi alamat proxy (misalnya alamat Vercel Anda) di kolom Proxy Indodax, lalu tekan Pindai.":"Gagal mengambil data Indodax. "+e.message+". "+(/403/.test(e.message)?"Indodax memblokir server Cloudflare Worker, jadi deploy ulang Worker tidak membantu. Jalankan server_lokal.mjs di PC atau HP (node server_lokal.mjs), lalu buka http://localhost:8790 atau isi alamat itu di kolom Proxy Indodax.":"Jalankan server_lokal.mjs (node server_lokal.mjs), lalu isi http://localhost:8790 di kolom Proxy Indodax. Cek dengan membuka http://localhost:8790/health.")}}
 async function scan(){if(q("scrE").value==="idx")return scanIdx();const id=++run,g=gr;clearTimeout(timer);const found=[];let next=0,done=0,fail=0;q("scrS").textContent="Mengambil daftar pasar…";
-try{const min=+q("scrV").value*1e6,list=(await get("ticker/24hr")).filter(t=>/^[A-Z0-9]+USDT$/.test(t.symbol)&&t.count>0&&+t.quoteVolume>=min).sort((a,b)=>b.quoteVolume-a.quoteVolume).map(t=>t.symbol.slice(0,-4)).filter(b=>!STABLE.test(b));
-const work=async()=>{while(next<list.length&&id===run&&g===gr){const b=list[next++];try{const rows=await get("klines?symbol="+b+"USDT&interval="+TF[g]+"&limit=600");if(id!==run||g!==gr)return;const c=rows.map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})),r=analyse(b,c);if(r){r.S={a:c,r:r,g:g,big:arahBesar(b,c,g)};r.U=uji(r.S);jurnalU("bn",b,r.S,r.U);found.push(r)}}catch(e){fail++;if(/429|418/.test(e.message))next=list.length}q("scrS").textContent="Timeframe "+TF[g]+": memindai "+(++done)+"/"+list.length}};
+try{const silang=q("scrE").value==="btc",all=await get("ticker/24hr"),kurs=silang?+all.find(t=>t.symbol==="BTCUSDT").lastPrice:1,min=+q("scrV").value*1e6/kurs,list=all.filter(t=>(silang?/^[A-Z0-9]+BTC$/:/^[A-Z0-9]+USDT$/).test(t.symbol)&&t.count>0&&+t.quoteVolume>=min).sort((a,b)=>b.quoteVolume-a.quoteVolume).map(t=>silang?t.symbol.slice(0,-3)+"SAT":t.symbol.slice(0,-4)).filter(b=>!STABLE.test(b));
+const work=async()=>{while(next<list.length&&id===run&&g===gr){const b=list[next++];try{const rows=await get("klines?symbol="+b+"USDT&interval="+TF[g]+"&limit=600");if(id!==run||g!==gr)return;const c=rows.map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]})),r=analyse(b,c);if(r){r.S={a:c,r:r,g:g,big:arahBesar(b,c,g)};r.U=uji(r.S);jurnalU(silang?"bc":"bn",b,r.S,r.U);found.push(r)}}catch(e){fail++;if(/429|418/.test(e.message))next=list.length}q("scrS").textContent="Timeframe "+TF[g]+": memindai "+(++done)+"/"+list.length}};
 await Promise.all(Array.from({length:6},work));if(id!==run)return;if(g!==gr)return scan();show(found);q("scrS").textContent="Timeframe "+TF[g]+" (ikut aplikasi). "+done+" pasangan, "+fail+" gagal. "+new Date().toLocaleTimeString("id-ID");timer=setTimeout(scan,(g-(Date.now()/1000)%g+4)*1000)}
 catch(e){if(id!==run)return;q("scrS").textContent="Gagal mengambil data Binance ("+e.message+"). Coba lagi 60 detik.";timer=setTimeout(scan,60000)}}
 btn.onclick=()=>{pan.hidden=false;selaras();if(q("scrE").value!=="idx"||!q("scrO").firstChild)scan()};q("scrG").onclick=q("scrV").onchange=scan;try{q("scrP").value=localStorage.getItem("cx:idxp")||""}catch(e){}q("scrP").onchange=()=>{try{localStorage.setItem("cx:idxp",q("scrP").value)}catch(e){}scan()};q("scrE").onchange=()=>{try{localStorage.setItem("cx:scrE",q("scrE").value)}catch(e){}q("scrV").value=q("scrE").value==="idx"?100:5;q("scrO").innerHTML="";scan()};q("scrX").onclick=()=>{pan.hidden=true;run++;clearTimeout(timer)};
+q("scrE").add(new Option("Binance silang (/BTC)","btc"));try{if(localStorage.getItem("cx:scrE")==="btc")q("scrE").value="btc"}catch(e){}
 try{if(localStorage.getItem("cx:scrE")==="idx"){q("scrE").value="idx";q("scrV").value=100}}catch(e){}
-const addPair=(b,v)=>{QTY[b]=QTY[b]||v;document.querySelectorAll("select.ps").forEach(x=>{const id="cry"+b+"USD";if(![...x.options].some(o=>o.value===id))x.add(new Option(b+"/USDT",id));x.value=sym})};
+const addPair=(b,v)=>{QTY[b]=QTY[b]||v;document.querySelectorAll("select.ps").forEach(x=>{const id="cry"+b+"USD";if(![...x.options].some(o=>o.value===id))x.add(new Option(NM(id),id));x.value=sym})};
 try{const z=JSON.parse(localStorage.getItem("cx:qty"));if(z&&sym==="cry"+z[0]+"USD")addPair(z[0],z[1])}catch(e){}
 /* klik kartu: buka pasangan di grafik aplikasi sendiri */
 q("scrO").onclick=e=>{const c=e.target.closest("[data-b]");if(!c)return;const b=c.dataset.b;
@@ -1602,4 +1605,126 @@ body.k3 #stat::before,body.k3 #hist::before{content:"Bagian ini masih memakai lo
 #berkas{margin-top:8px;font-size:12px}
 </style>
 
+<script>(function(){
+var d=document,data=[],at=0,timer,open=false;
+function el(t,css,txt){var e=d.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
+var bs="background:#f5b942;color:#111;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer";
+var btn=el("button","position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9990;"+bs,"Explorer");btn.id="exB";
+var pan=el("div","position:fixed;inset:0;z-index:9995;background:#070b15;color:#e8eefc;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;display:none;font:14px system-ui,sans-serif");pan.id="exP";
+var close=el("button",bs,"Tutup"),find=el("input","margin:10px 0;width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #2b3a5e;background:#111a30;color:#fff"),info=el("div","color:#9fb0d4;margin-bottom:8px"),list=el("div");
+find.placeholder="Cari koin, mis. BTC";
+var box=el("div","border:1px solid #f5b942;border-radius:10px;padding:10px;margin:10px 0"),A=el("input"),B=el("input"),out=el("div"),bn={};
+[A,B].forEach(function(e,i){e.value=i?"ETH":"BTC";e.style.cssText="width:42%;padding:8px;border-radius:8px;border:1px solid #2b3a5e;background:#111a30;color:#fff;text-transform:uppercase";e.oninput=cross});
+box.append(el("div","font-weight:700;margin-bottom:6px","Pasangan silang"),A,el("b",""," / "),B,out);
+function fmt(v){return Number(v.toPrecision(8)).toLocaleString("id-ID",{maximumSignificantDigits:8})}
+function cross(){var a=A.value.trim().toUpperCase(),b=B.value.trim().toUpperCase();out.textContent="";if(!a||!b||a===b)return;
+ var x=data.find(function(r){return r.b===a}),y=data.find(function(r){return r.b===b});
+ out.append(el("div","margin-top:6px","Indodax: "+(x&&y?"1 "+a+" = "+fmt(x.last/y.last)+" "+b+" (hitungan dari IDR)":"tidak tersedia")));
+ var v,how;
+ if(bn[a+b]){v=bn[a+b];how="pasar asli "+a+"/"+b}
+ else if(bn[b+a]){v=1/bn[b+a];how="kebalikan pasar asli "+b+"/"+a}
+ else{var pa=a==="USDT"?1:bn[a+"USDT"],pb=b==="USDT"?1:bn[b+"USDT"];if(pa&&pb){v=pa/pb;how="hitungan dari USDT"}}
+ out.append(el("div","","Binance: "+(v?"1 "+a+" = "+fmt(v)+" "+b+" ("+how+")":"tidak tersedia")))}
+async function loadB(){try{var r=await fetch("https://data-api.binance.vision/api/v3/ticker/price",{cache:"no-store",signal:AbortSignal.timeout(8000)}),m={};(await r.json()).forEach(function(t){if(+t.price>0)m[t.symbol]=+t.price});bn=m}catch(e){bn={}}cross()}
+pan.append(close,box,find,info,list);d.body.append(btn,pan);
+function n(v,m){return Number(v).toLocaleString("id-ID",{maximumFractionDigits:m})}
+function inv(v){var x=1e6/v;return Number(x.toPrecision(6)).toLocaleString("id-ID",{maximumSignificantDigits:6})}
+function draw(){
+ var f=find.value.trim().toUpperCase();list.textContent="";
+ data.filter(function(r){return r.b.indexOf(f)>-1}).slice(0,60).forEach(function(r){
+  var c=el("div","border:1px solid #22304f;border-radius:10px;padding:10px;margin-bottom:8px");
+  c.append(el("b","",r.b+"/IDR  Rp"+n(r.last,8)),el("div","color:#7fe0c0","IDR/"+r.b+" (hitungan)  Rp1 juta = "+inv(r.last)+" "+r.b),el("div","color:#9fb0d4","24j: Rp"+n(r.low,8)+" – Rp"+n(r.high,8)+" · volume Rp"+n(r.vol,0)));
+  var g=el("button","margin-top:6px;"+bs,"Buka chart "+r.b+"/IDR");
+  g.onclick=function(){show(false);window.KEIDX&&window.KEIDX(r.b)};c.append(g);list.append(c)})}
+async function load(){
+ loadB();
+ var bases=[window.IDX_PROXY,location.origin,"http://localhost:8790"].filter(Boolean);
+ for(var i=0;i<bases.length;i++){try{
+  var res=await fetch(bases[i].replace(/\/+$/,"")+"/api/summaries",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+  if(!res.ok)continue;var t=(await res.json()).tickers,rows=[];
+  for(var k in t){if(k.slice(-4)!="_idr"||!(+t[k].last>0))continue;var x=t[k];rows.push({b:k.slice(0,-4).toUpperCase(),last:+x.last,low:+x.low,high:+x.high,vol:+x.vol_idr||0,time:+x.server_time})}
+  if(!rows.length)continue;
+  data=rows.sort(function(a,b){return b.vol-a.vol});at=(rows[0].time||Date.now()/1000)*1000;
+  info.style.color="#9fb0d4";cross();info.textContent=rows.length+" pasangan Indodax · data "+new Date(at).toLocaleTimeString("id-ID")+" · diperbarui tiap 15 detik";draw();return}catch(e){}}
+ info.style.color="#ff8a8a";info.textContent="Gagal mengambil data Indodax."+(at?" Angka di bawah adalah data lama.":"")}
+function show(v){open=v;pan.style.display=v?"block":"none";clearInterval(timer);if(v){info.textContent="Memuat…";load();timer=setInterval(function(){if(!d.hidden)load()},15000)}}
+btn.onclick=function(){show(true)};close.onclick=function(){show(false)};find.oninput=draw;
+})();</script>
+<script>(function(){
+var d=document,rows=[],timer,busy=false;
+var w=d.createElement("div");
+w.innerHTML="<button id='arB' style='position:fixed;left:12px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:9990;background:#7fe0c0;color:#111;border:0;border-radius:8px;padding:10px 14px;font-weight:700'>Arbitrase</button>"+
+"<div id='arP' style='display:none;position:fixed;inset:0;z-index:9996;background:#070b15;color:#e8eefc;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;font:14px system-ui,sans-serif'><button id='arX'>Tutup</button> "+
+"<select id='arM'><option value='p' selected>Putaran otomatis (kembali ke modal awal)</option><option value='t'>Segitiga Binance (semua cross BTC, ETH, BNB)</option><option value='x'>Indodax vs Binance</option></select>"+
+"<div style='margin:8px 0;line-height:2.4'>Mulai <select id='arW'><option>IDR</option><option>USDT</option></select> Modal <input id='arC' type='number' value='1000000' style='width:110px'> <label><input id='arO' type='checkbox'> satu bursa saja (tanpa transfer)</label><br> Fee Binance % <input id='arF' type='number' step='0.01' value='0.1' style='width:60px'> Fee Indodax % <input id='arG' type='number' step='0.01' value='0.3' style='width:60px'><br><input id='arS' placeholder='Cari, mis. ETH' style='width:100%;box-sizing:border-box;padding:8px'></div>"+
+"<div id='arI' style='color:#9fb0d4;margin-bottom:8px'></div><div id='arL'></div></div>";
+d.body.append(w);
+var q=function(i){return d.getElementById(i)};
+function pct(v){return(v>=0?"+":"")+(v*100).toFixed(3)+"%"}
+var buka={};
+function num(v){return Number(v.toPrecision(8)).toLocaleString("id-ID",{maximumSignificantDigits:8})}
+var USD={},EST={Binance:{BTC:.00002,ETH:.00015,USDT:1.5,XRP:.2,SOL:.001,BNB:.00001},Indodax:{BTC:.0005,ETH:.005,USDT:1}};
+function biaya(coin,ex){try{var v=localStorage.getItem("cx:tf:"+coin+":"+ex);if(v!==null&&v!=="")return{v:+v,s:"isian Anda"}}catch(e){}
+ if(EST[ex]&&EST[ex][coin]!==undefined)return{v:EST[ex][coin],s:ex==="Indodax"?"perkiraan, sumber tidak resmi":"perkiraan"};
+ return USD[coin]?{v:1/USD[coin],s:"tebakan kasar (senilai 1 USDT)"}:{v:0,s:"TIDAK DIKETAHUI"}}
+function sim(r,C){var amt=C,cur=r.W,L=[],unk=0;r.steps.forEach(function(e,i){var f=amt*e.r/e.k-amt*e.r,dari=amt;amt*=e.r;L.push({i:i,dari:dari,cur:cur,e:e,fee:f,amt:amt});cur=e.to;
+  var nx=r.steps[(i+1)%r.steps.length];if(nx.ex!==e.ex){var b=biaya(cur,e.ex);if(b.s==="TIDAK DIKETAHUI")unk++;amt=Math.max(0,amt-b.v);L.push({t:b,cur:cur,from:e.ex,to:nx.ex,amt:amt})}});return{amt:amt,L:L,unk:unk}}
+function rinci(c,r,C){var b=d.createElement("button");b.textContent=buka[r.n]?"Tutup rincian":"Rincian & biaya";b.style.cssText="margin-top:6px;background:#f5b942;color:#111;border:0;border-radius:8px;padding:8px 12px;font-weight:700";b.onclick=function(){buka[r.n]=!buka[r.n];draw()};c.append(b);if(!buka[r.n])return;
+ var box=d.createElement("div");box.style.overflowX="auto";var t=d.createElement("table");t.style.cssText="width:100%;border-collapse:collapse;margin-top:8px;font-size:12px";box.append(t);
+ function tr(a,head){var x=t.insertRow();a.forEach(function(v){var z=x.insertCell();z.style.cssText="border:1px solid #2b3a5e;padding:5px;vertical-align:top"+(head?";font-weight:700":"");if(v&&v.nodeType)z.append(v);else z.textContent=v})}
+ tr(["Langkah","Bursa","Harga","Fee","Diterima"],true);
+ var m=sim(r,C),amt=m.amt;
+ m.L.forEach(function(x){if(x.e){tr([(x.i+1)+". "+num(x.dari)+" "+x.cur+" → "+x.e.to+" ("+x.e.side+")",x.e.ex,num(x.e.px)+" "+x.e.unit,num(x.fee)+" "+x.e.to,num(x.amt)+" "+x.e.to]);return}
+  var key=x.cur+":"+x.from,w=d.createElement("div"),inp=d.createElement("input"),n=d.createElement("div");inp.type="number";inp.step="any";inp.min="0";inp.value=+x.t.v.toPrecision(4);inp.style.width="100px";n.textContent=x.t.s;n.style.color="#f5b942";w.append(inp,n);
+  inp.onchange=function(){try{localStorage.setItem("cx:tf:"+key,inp.value)}catch(y){}inp.blur();draw()};
+  tr(["Transfer "+x.cur+" → "+x.to,x.from+" → "+x.to,"-",w,num(x.amt)+" "+x.cur])});
+ var h=amt-C,o=d.createElement("div");o.style.cssText="margin-top:6px;font-weight:700;color:"+(h>0&&!m.unk?"#7fe0c0":"#ff9a9a");
+ o.textContent="Modal "+num(C)+" "+r.W+" → akhir "+num(amt)+" "+r.W+" = "+(h>=0?"UNTUNG ":"RUGI ")+num(Math.abs(h))+" "+r.W+(m.unk?" (ada biaya transfer yang tidak diketahui)":" (biaya transfer perkiraan)");
+ c.append(box,o)}
+function draw(){
+ if(d.activeElement&&q("arL").contains(d.activeElement)&&d.activeElement.tagName==="INPUT")return;
+ var f=q("arS").value.trim().toUpperCase(),C=+q("arC").value||0,list=q("arL");list.textContent="";
+ rows.forEach(function(r){if(r.steps&&C>0)r.net=sim(r,C).amt/C-1});
+ var a=rows.filter(function(r){return r.n.indexOf(f)>-1}).sort(function(x,y){return y.net-x.net}),best=a.find(function(r){return!r.cek});
+ function card(r,top){var c=d.createElement("div");c.style.cssText="border:1px solid "+(top?"#f5b942":"#22304f")+";border-radius:10px;padding:10px;margin-bottom:8px";
+  var h=d.createElement("b");h.textContent=(top?(r.net>0?"Paling untung: ":"Tertinggi (masih rugi): "):"")+r.n+"  "+pct(r.net);h.style.color=r.net>0?"#7fe0c0":"#ff9a9a";
+  var l=d.createElement("div");l.textContent=r.path;var m=d.createElement("div");m.style.color="#9fb0d4";var cur=q("arM").value==="p"?q("arW").value:q("arM").value==="t"||q("arM").value==="x"?"USDT":"";m.textContent="Hasil modal "+C.toLocaleString("id-ID")+" "+cur+": "+(C*r.net).toLocaleString("id-ID",{maximumFractionDigits:cur==="IDR"?0:3})+" "+cur+(r.tr?" · "+r.tr+"x transfer antar bursa":"")+(r.cek?" · selisih tidak wajar, periksa koinnya":"");
+  c.append(h,l,m);if(r.steps)rinci(c,r,C);list.append(c)}
+ if(best)card(best,true);a.filter(function(r){return r!==best}).slice(0,150).forEach(function(r){card(r)})}
+async function get(u){var r=await fetch(u,{cache:"no-store",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);return r.json()}
+async function load(){if(busy)return;busy=true;var mode=q("arM").value,fb=1-(+q("arF").value||0)/100,fi=1-(+q("arG").value||0)/100;
+ try{var bn={},out=[];(await get("https://data-api.binance.vision/api/v3/ticker/bookTicker")).forEach(function(t){if(+t.bidPrice>0&&+t.askPrice>0)bn[t.symbol]={b:+t.bidPrice,a:+t.askPrice}});
+  USD={USDT:1};Object.keys(bn).forEach(function(k){if(k.slice(-4)==="USDT")USD[k.slice(0,-4)]=bn[k].b});
+  if(mode==="p"){var G={},t=null,one=q("arO").checked,W=q("arW").value,bases=[window.IDX_PROXY,location.origin,"http://localhost:8790"].filter(Boolean);
+    for(var i=0;i<bases.length&&!t;i++){try{t=(await get(bases[i].replace(/\/+$/,"")+"/api/summaries")).tickers}catch(e){}}
+    if(!t||!t.usdt_idr)throw Error("Indodax tidak terjangkau");
+    function pair(X,Q,bid,ask,fee,ex){(G[X]=G[X]||[]).push({to:Q,r:bid*fee,ex:ex,px:bid,k:fee,side:"Jual "+X,unit:Q});(G[Q]=G[Q]||[]).push({to:X,r:fee/ask,ex:ex,px:ask,k:fee,side:"Beli "+X,unit:Q})}
+    Object.keys(bn).forEach(function(k){var m=k.match(/^([A-Z0-9]+)(USDT|BTC|ETH|BNB)$/);if(m)pair(m[1],m[2],bn[k].b,bn[k].a,fb,"Binance")});
+    var mid=(+t.usdt_idr.buy+ +t.usdt_idr.sell)/2;
+    for(var k in t){var m=k.match(/^([a-z0-9]+)_(idr|usdt)$/);if(!m)continue;var X=m[1].toUpperCase(),Q=m[2].toUpperCase(),ib=+t[k].buy,ia=+t[k].sell,y=bn[X+"USDT"];if(!(ib>0&&ia>0))continue;
+     if(y&&Math.abs(ib/(Q==="IDR"?mid:1)/y.b-1)>.1)continue;pair(X,Q,ib,ia,fi,"Indodax")}
+    var best={};
+    (function walk(c,val,path,seen){(G[c]||[]).forEach(function(e){if(one&&path.length&&e.ex!==path[0].ex)return;
+      if(e.to===W){if(path.length<1)return;var pth=path.concat(e),g=val*e.r;if(g>1.1)return;var key=pth.map(function(z){return z.to}).slice(0,-1).sort().join("+");
+        if(!best[key]||g-1>best[key].net){var tr=0;pth.forEach(function(z,i){if(z.ex!==pth[(i+1)%pth.length].ex)tr++});
+         if(path.length===1&&tr===0)return;
+         best[key]={n:key,net:g-1,tr:tr,W:W,steps:pth,path:W+pth.map(function(z){return" → "+z.to+" ("+z.ex+")"}).join("")}}}
+      else if(path.length<3&&!seen[e.to]){seen[e.to]=1;walk(e.to,val*e.r,path.concat(e),seen);delete seen[e.to]}})})(W,1,[],{});
+    out=Object.values(best).sort(function(a,b){return b.net-a.net}).slice(0,2000)}
+  else if(mode==="t"){Object.keys(bn).forEach(function(k){var m=k.match(/^([A-Z0-9]+)(BTC|ETH|BNB)$/);if(!m)return;var X=m[1],Q=m[2],c=bn[k],x=bn[X+"USDT"],u=bn[Q+"USDT"];if(!x||!u)return;
+    var r1=x.b/(c.a*u.a),r2=c.b*u.b/x.a,one=r1>r2;
+    out.push({n:X+"/"+Q,net:Math.max(r1,r2)*fb*fb*fb-1,path:one?"USDT → "+Q+" → "+X+" → USDT":"USDT → "+X+" → "+Q+" → USDT"})})}
+  else{var t=null,bases=[window.IDX_PROXY,location.origin,"http://localhost:8790"].filter(Boolean);
+    for(var i=0;i<bases.length&&!t;i++){try{t=(await get(bases[i].replace(/\/+$/,"")+"/api/summaries")).tickers}catch(e){}}
+    if(!t||!t.usdt_idr)throw Error("Indodax tidak terjangkau");var ub=+t.usdt_idr.buy,ua=+t.usdt_idr.sell;
+    for(var k in t){if(k.slice(-4)!=="_idr")continue;var X=k.slice(0,-4).toUpperCase(),y=bn[X+"USDT"],ib=+t[k].buy,ia=+t[k].sell;if(!y||!(ib>0&&ia>0))continue;
+     var r1=ib/(y.a*ua),r2=y.b*ub/ia,one=r1>r2,g=Math.max(r1,r2);
+     out.push({n:X,net:g*fi*fi*fb-1,cek:g>1.1,path:one?"Beli di Binance, jual di Indodax":"Beli di Indodax, jual di Binance"})}}
+  rows=out.sort(function(a,b){return b.net-a.net});
+  q("arI").textContent=rows.length+" pasangan · "+rows.filter(function(r){return r.net>0&&!r.cek}).length+" positif setelah fee · "+new Date().toLocaleTimeString("id-ID")+" · belum termasuk slippage, kedalaman order"+(mode==="x"?", biaya dan waktu transfer":"");draw()
+ }catch(e){rows=[];draw();q("arI").textContent="Gagal mengambil data ("+e.message+")."}busy=false}
+q("arB").onclick=function(){q("arP").style.display="block";q("arI").textContent="Memuat…";load();timer=setInterval(function(){if(!d.hidden)load()},10000)};
+q("arX").onclick=function(){q("arP").style.display="none";clearInterval(timer)};
+q("arW").onchange=function(){q("arC").value=q("arW").value==="IDR"?1000000:100;load()};["arM","arF","arG","arO"].forEach(function(i){q(i).onchange=load});q("arS").oninput=q("arC").oninput=draw;
+})();</script>
 </body></html>
