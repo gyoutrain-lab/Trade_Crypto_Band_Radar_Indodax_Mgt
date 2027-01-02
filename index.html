@@ -1444,6 +1444,19 @@ if(r===null){if(j<=i+40)break;r=(C[j-1].c-e)/R}H.push(r-e*biaya/R);bebas=j}
 const rata=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,t=Math.floor(H.length/2);
 MF.sort((a,b)=>a-b);const pct=p=>MF.length?MF[Math.floor((MF.length-1)*p)]:0;
 return{m50:pct(.5),m75:pct(.75),n:H.length,win:H.filter(x=>x>0).length,avg:rata(H),a1:rata(H.slice(0,t)),a2:rata(H.slice(t))}}
+/* kriteria pengguna: band menempel (pre-entry), lalu membuka ke arah naik (entry). Memakai C global. */
+function sinyalKu(B,i){const k=C[i],at=B.atr[i]||1,leb=j=>(B.rim(1,j)-B.rim(-1,j))/B.sma[j],W=[];for(let j=Math.max(P.n,i-99);j<=i;j++)W.push(leb(j));W.sort((x,y)=>x-y);
+const batas=W[Math.floor(W.length*.3)],sempit=leb(i)<=batas;let dulu=false;for(let j=i-6;j<i;j++)if(leb(j)<=batas)dulu=true;
+/* d=1 bullish, d=-1 bearish: SMA, EMA searah, kedua rim membuka, candle searah */
+const arah=d=>d*(B.sma[i]-B.sma[i-1])>0&&d*(B.ema[i]-B.ema[i-1])>0&&B.rim(1,i)>B.rim(1,i-1)&&B.rim(-1,i)<B.rim(-1,i-1)&&d*(k.c-k.o)>0&&d*(k.c-B.sma[i])>0;
+const naik=dulu&&arah(1),turun=dulu&&arah(-1),condong=B.ema[i]>=B.sma[i]&&B.sma[i]>=B.sma[i-1]?1:B.ema[i]<B.sma[i]&&B.sma[i]<B.sma[i-1]?-1:0;
+return{ok:naik,turun:turun,pra:sempit&&!naik&&!turun,condong:condong,lebar:leb(i)/(batas||1),picu:B.rim(1,i),bawah:B.rim(-1,i),sl:Math.min(B.sma[i],k.l)-.1*at,at:at,c:k.c}}
+/* uji riwayat: entry di open berikutnya; SL didahulukan bila SL dan TP kena pada candle yang sama; biaya bolak-balik diasumsikan 0,8% */
+function ujiKu(B){return[1,2].map(m=>{let w=0,l=0,net=0;for(let i=P.n+100;i<C.length-2;i++){const g=sinyalKu(B,i);if(!g.ok)continue;const e=C[i+1].o,R=e-g.sl;if(!(R>0))continue;
+for(let j=i+1;j<C.length-1;j++){const kalah=C[j].l<=g.sl,menang=!kalah&&C[j].h>=e+m*R;if(kalah||menang){menang?w++:l++;net+=(menang?m:-1)-.008*e/R;i=j;break}}}return{w:w,l:l,net:net}})}
+function teksUji(u){return u.map((x,i)=>{const n=x.w+x.l;return"TP"+(i+1)+": "+(n?"profit "+Math.round(x.w/n*100)+"% · loss "+Math.round(x.l/n*100)+"% dari "+n+" sinyal, rata-rata "+(x.net/n).toFixed(2)+"R setelah biaya"+(n<30?" (sampel terlalu kecil)":""):"belum ada sinyal selesai")}).join("<br>")}
+function hargaPersen(x,e){return((x/e-1)*100).toFixed(1)+"%"}
+function kabari(id,teks){window.SUDAH=window.SUDAH||{};if(SUDAH[id])return;SUDAH[id]=1;try{if(window.Notification&&Notification.permission==="granted")new Notification("Band Radar: entry BELI",{body:teks})}catch(e){}}
 function analyse(base,candles,pre){const c0=C,s0=sym;try{sym=(pre||"cry")+base+"USD";C=candles;if(C.length<80||Date.now()/1000-C[C.length-1].t>gr*2)return null;
 const B=calc(C,RULE()),z=smc(C,B),n=C.length-2,cut=k=>k.slice(k[0]==="-"?2:1);let m=null;
 for(let age=0;age<3;age++){const i=n-age,d=Math.sign(C[i].c-C[i].o),key=ciriSama(B,i,d);if(!key)continue;const me=cut(key);
@@ -1453,12 +1466,10 @@ const gerak=(C[n].h-C[n].l+C[n-1].h-C[n-1].l+C[n-2].h-C[n-2].l)/3/(B.atr[n]||1);
 (window.UT=window.UT||{})[sym]={R:R,biaya:pre==="idx"?.008:.004,t:C[i].t,exp:(C[i].t+2*gr)*1000,age:m.age,gerak:gerak,puncak:Math.max(...C.slice(-50).map(k=>k.h)),nm:NM(sym),tf:gr,at:Date.now(),e:C[i].c,sl:C[i].c-R,tp:C[i].c+2*R,px:C[n+1].c,u:u,ok:m.age===0&&u.n>=10&&u.avg>0&&u.a1>0&&u.a2>0&&C[n+1].c-C[i].c<.5*R&&C[n+1].c>C[i].c-R};window.ujiAlert&&window.ujiAlert(sym)}else if(window.UT)delete window.UT[sym];
 const g=z.sig[z.sig.length-1];const t0=TIGA,l0=LMAP;let lv=null;try{LKEY=null;peta(B);if(TIGA)lv={n:TIGA.lv,d:TIGA.d,age:n-TIGA.i}}finally{TIGA=t0;LMAP=l0;LKEY=null}
 const datar=flop(B,n)||datarPatah(B,n)||keriting(B,n);
-/* siap entry: band menciut (30% tersempit dari 100 candle) dan candle hijau yang sudah close menempel rim atas */
-const leb=i=>(B.rim(1,i)-B.rim(-1,i))/B.sma[i],W=[];for(let i=Math.max(P.n,n-99);i<=n;i++)W.push(leb(i));W.sort((x,y)=>x-y);
-const k=C[n],at=B.atr[n]||1,sempit=Math.min(leb(n),leb(n-1))<=W[Math.floor(W.length*.3)],tempel=k.c>k.o&&k.c>=B.rim(1,n)-.2*at;
-let beli=null;if(sempit&&tempel){const e=C[n+1].c,sl=Math.min(B.sma[n],k.l)-.1*at,R=e-sl;
-if(R>0)beli={umur:0,e:e,sl:sl,tp1:e+R,tp2:e+2*R,lari:e>k.c+.5*at,risk:R/e}}
-return{beli:beli,sempit:sempit,tempel:tempel,lv:lv,datar:datar,base:base,px:C[n+1].c,m:m,trend:z.trend,sig:g&&z.end-1-g.i<=2?g:null,label:z.label}}finally{C=c0;sym=s0;SKEY=""}}
+const g0=sinyalKu(B,n);
+let beli=null;if(g0.ok){const e=C[n+1].o,R=e-g0.sl;if(R>0&&C[n+1].c>g0.sl)beli={umur:0,t:C[n].t,e:e,sl:g0.sl,tp1:e+R,tp2:e+2*R,lari:C[n+1].c>g0.c+.5*g0.at,risk:R/e}}
+const uji=ujiKu(B);
+return{uji:uji,beli:beli,g0:g0,lv:lv,datar:datar,base:base,px:C[n+1].c,m:m,trend:z.trend,sig:g&&z.end-1-g.i<=2?g:null,label:z.label}}finally{C=c0;sym=s0;SKEY=""}}
 /* satu penilaian untuk kartu dan layar grafik: 6 syarat inti + 2 konfirmasi */
 function uji(S){const c=S.a,r=S.r,px=c[c.length-1].c,d=r.m?r.m.v:r.sig?r.sig.d:r.trend||1,g=r.sig&&r.sig.d===d?r.sig:null;
 let risk=0,chase=0,batal=false;
@@ -1505,9 +1516,12 @@ const J=bacaU(),tp=J.filter(q=>q.res==="TP").length,sl=J.filter(q=>q.res==="SL")
 tombol=(att,k,aktif,teks,n)=>"<button type='button' data-"+att+"='"+k+"' aria-pressed='"+aktif+"'>"+teks+" "+n+"</button>",
 gagal={};a.filter(r=>r.U.d>0).forEach(r=>r.U.list.forEach(x=>{if(!x[0])gagal[x[1]]=(gagal[x[1]]||0)+1}));const top=Object.entries(gagal).sort((x,y)=>y[1]-x[1])[0],nb=a.filter(r=>r.U.d>0).length;
 q("scrF").innerHTML="<div class='br'><i>Kematangan</i>"+["SEMUA"].concat(urut).map(k=>tombol("f",k,k===flt,k==="SEMUA"?"Semua":KLP[k][0],a.filter(r=>inK(r,k)&&LVF[flv][1](r)).length)).join("")+"</div><div class='br'><i>Level</i>"+Object.keys(LVF).map(k=>tombol("v",k,k===flv,LVF[k][0],a.filter(r=>inK(r,flt)&&LVF[k][1](r)).length)).join("")+"</div><small>"+(top?"Syarat paling sering gagal (arah beli): "+top[0]+", "+top[1]+" dari "+nb+". ":"")+"Jurnal uji: "+tp+" TP, "+sl+" SL, "+(J.length-tp-sl)+" berjalan</small>";
-const fm=v=>v.toLocaleString("id-ID",{maximumSignificantDigits:6}),E=R.filter(r=>r.beli&&!(r.S&&r.S.tier==="C")),lolos=E.filter(r=>r.beli.umur<=1&&!r.beli.lari).sort((x,y)=>x.beli.umur-y.beli.umur),chip=(r,ok)=>"<button type='button' data-b='"+r.base+"' data-px='"+r.px+"' style='display:block;width:100%;margin-top:6px;text-align:left;border-color:"+(ok?"#2dd4a7":"#4b5a7d")+"'><b>"+(ok?"▲ ":"○ ")+r.base+"</b> · "+(r.beli.umur?"1 candle lalu":"baru close")+"<small>"+(ok?"Entry ± "+fm(r.beli.e)+" · SL "+fm(r.beli.sl)+" ("+(r.beli.risk*100).toFixed(1)+"%) · TP1 "+fm(r.beli.tp1)+" · TP2 "+fm(r.beli.tp2):"harga sudah lari, jangan dikejar")+"</small></button>";
+const fm=v=>v.toLocaleString("id-ID",{maximumSignificantDigits:6}),E=R.filter(r=>r.beli&&!(r.S&&r.S.tier==="C")),lolos=E.filter(r=>r.beli.umur<=1&&!r.beli.lari).sort((x,y)=>x.beli.umur-y.beli.umur),chip=(r,ok)=>"<button type='button' data-b='"+r.base+"' data-px='"+r.px+"' style='display:block;width:100%;margin-top:6px;text-align:left;border-color:"+(ok?"#2dd4a7":"#4b5a7d")+"'><b>"+(ok?"▲ ":"○ ")+r.base+"</b> · "+(r.beli.umur?"1 candle lalu":"baru close")+"<small>"+(ok?"Entry ± "+fm(r.beli.e)+" · SL "+fm(r.beli.sl)+" ("+hargaPersen(r.beli.sl,r.beli.e)+") · TP1 "+fm(r.beli.tp1)+" (+"+hargaPersen(r.beli.tp1,r.beli.e)+") · TP2 "+fm(r.beli.tp2)+" (+"+hargaPersen(r.beli.tp2,r.beli.e)+")<br>"+teksUji(r.uji):"harga sudah lari, jangan dikejar")+"</small></button>";
 q("scrF").innerHTML="";
-q("scrO").innerHTML="<div style='grid-column:1/-1;width:100%'><b>Siap entry BELI: "+lolos.length+" pair</b>"+(lolos.map(r=>chip(r,true)).join("")||"<small>Belum ada. Jangan entry dulu.</small>")+"<small>Diperiksa "+R.length+" pair · band menciut "+R.filter(r=>r.sempit).length+" · candle di rim atas "+R.filter(r=>r.tempel).length+"</small></div>"}
+const P1=R.filter(r=>r.g0&&r.g0.pra&&r.g0.condong>=0&&!(r.S&&r.S.tier==="C")).sort((x,y)=>y.g0.condong-x.g0.condong||x.g0.lebar-y.g0.lebar).slice(0,10),
+pra="<b style='display:block;margin-top:12px'>Pre-entry, band menempel (belum beli): "+P1.length+"</b>"+P1.map(r=>"<button type='button' data-b='"+r.base+"' data-px='"+r.px+"' style='display:block;width:100%;margin-top:6px;text-align:left;border-color:#f5b942'><b>◆ "+r.base+"</b> · "+(r.g0.condong>0?"condong naik":"belum ada arah")+"<small>tunggu candle hijau close di atas "+fm(r.g0.picu)+" · batal bila turun di bawah "+fm(r.g0.bawah)+"</small></button>").join("");
+q("scrO").innerHTML="<div style='grid-column:1/-1;width:100%'><b>Siap entry BELI: "+lolos.length+" pair</b>"+(lolos.map(r=>chip(r,true)).join("")||"<small>Belum ada. Jangan entry dulu.</small>")+pra+"<small>Diperiksa "+R.length+" pair · pre-entry "+R.filter(r=>r.g0&&r.g0.pra).length+" · berbalik bearish "+R.filter(r=>r.g0&&r.g0.turun).length+"</small><small style='display:block;margin-top:8px'><b>Uji riwayat semua pair:</b><br>"+teksUji([0,1].map(i=>R.reduce((a,r)=>r.uji?{w:a.w+r.uji[i].w,l:a.l+r.uji[i].l,net:a.net+r.uji[i].net}:a,{w:0,l:0,net:0})))+"</small><button type='button' onclick='try{Notification.requestPermission()}catch(e){}' style='margin-top:8px'>Aktifkan notifikasi</button></div>";
+window.AKHIRPINDAI=Date.now();lolos.forEach(r=>kabari(r.base+r.beli.t,r.base+" · entry "+r.beli.e+" · SL "+r.beli.sl.toPrecision(6)+" · TP1 "+r.beli.tp1.toPrecision(6)))}
 const IDXTF={60:"1",900:"15",1800:"30",3600:"60",14400:"240",86400:"1D"},wait=ms=>new Promise(r=>setTimeout(r,ms));
 let idxBase="";const spr=z=>+z.buy>0?(+z.sell-+z.buy)/+z.buy:1,tier=z=>+z.vol_idr>=5e9&&spr(z)<=.005?"A":+z.vol_idr>=5e8&&spr(z)<=.01?"B":"C";const simpan={};
 /* terima alamat tanpa https://, dengan garis miring, atau yang sudah ditempel /api/summaries */
@@ -1567,7 +1581,13 @@ $("#stage").after(kr);
 const kq=id=>kr.querySelector("#"+id),rp=v=>"Rp"+v.toLocaleString("id-ID",{maximumSignificantDigits:7});
 let jarak=0;
 function hitung(){const r=+kq("krR").value;kq("krN").innerHTML=jarak&&r>0?"Nilai beli maksimal ≈ <b>"+rp(Math.round(r/(jarak+.006)))+"</b><small>Rugi maksimal ÷ (jarak SL "+(jarak*100).toFixed(1)+"% + perkiraan fee dan slippage 0,6%).</small>":""}
-function kriteria(){const idr=sym.startsWith("idx"),on=idr||sym===dari;kr.hidden=!on;if(!on){if(SEL&&SEL.krit){SEL=null;dirty=true}return}
+function kriteriaKu(){const idr=sym.startsWith("idx"),on=idr||sym===dari;kr.hidden=!on;if(!on){if(SEL&&SEL.krit){SEL=null;dirty=true}return}
+if(window.IDXERR||C.length<80||CACHED){kq("krK").hidden=true;kq("krI").innerHTML="<p>"+(window.IDXERR?"Data gagal dimuat":"Memuat data")+"</p>";if(SEL&&SEL.krit){SEL=null;dirty=true}return}
+const b=sym.slice(3,-3),r=analyse(b,C,idr?"idx":"cry");if(!r)return;const x=r.beli&&!r.beli.lari?r.beli:null,fm=v=>v.toLocaleString("id-ID",{maximumSignificantDigits:6});
+kq("krK").hidden=true;kq("krI").innerHTML="<p><b>"+(x?"▲ ENTRY BELI "+b:"Belum ada entry")+"</b></p>"+(!x&&r.g0.pra?"<p>Pre-entry: band menempel. Tunggu candle hijau close di atas "+fm(r.g0.picu)+"; batal di bawah "+fm(r.g0.bawah)+"</p>":"")+(r.g0.turun?"<p>Berbalik bearish: jangan beli.</p>":"")+(x?"<p>Entry "+fm(x.e)+"<br>SL "+fm(x.sl)+" ("+hargaPersen(x.sl,x.e)+")<br>TP1 "+fm(x.tp1)+" (+"+hargaPersen(x.tp1,x.e)+")<br>TP2 "+fm(x.tp2)+" (+"+hargaPersen(x.tp2,x.e)+")</p>":"")+"<p><small>Uji riwayat pair ini:<br>"+teksUji(r.uji)+"</small></p>";
+if(!SEL||SEL.krit){const v=x?{krit:1,t:x.t,tx:C[C.length-1].t,e:x.e,sl:x.sl,tp:x.tp2,nama:[["Entry BELI",x.e,"#ffffff"],["SL",x.sl,"#ff5d73"],["TP1",x.tp1,"#2dd4a7"],["TP2",x.tp2,"#2dd4a7"]]}:r.g0.pra&&r.g0.condong>=0?{krit:1,t:C[C.length-2].t,tx:C[C.length-1].t,e:r.g0.picu,sl:r.g0.bawah,tp:r.g0.picu,nama:[["Pemicu beli",r.g0.picu,"#f5b942"],["Batal",r.g0.bawah,"#ff5d73"]]}:null;if(JSON.stringify(v)!==JSON.stringify(SEL)){SEL=v;dirty=true}}
+if(x)kabari(b+x.t,b+" · entry "+fm(x.e)+" · SL "+fm(x.sl)+" · TP1 "+fm(x.tp1))}
+function kriteria(){return kriteriaKu();const idr=sym.startsWith("idx"),on=idr||sym===dari;kr.hidden=!on;if(!on){if(SEL&&SEL.krit){SEL=null;dirty=true}return}
 const b=sym.slice(3,-3);const harga=v=>idr?rp(v):"$"+f(v);
 const kosong=t=>{kq("krI").innerHTML="<p>"+t+"</p>";kq("krK").hidden=true;if(SEL&&SEL.krit){SEL=null;dirty=true}};
 if(window.IDXERR)return kosong("<b>"+NM(sym)+"</b>: "+window.IDXERR.replace(/</g,"&lt;"));
@@ -1602,7 +1622,7 @@ q("scrL").onclick=()=>{lap.value=LAPORAN();lap.hidden=false;lap.select();try{doc
 ["BTC","ETH","SOL"].concat(sym.startsWith("idx")?[sym.slice(3,-3)]:[]).forEach(addIdx);press();
 if(sym.startsWith("idx"))connect(true); /* sambungan pertama terjadi sebelum IDXC siap */
 window.KEIDX=b=>{addIdx(b);set({s:"idx"+b+"USD"})};
-setInterval(()=>{if(!document.hidden)kriteria()},2000)})();
+setInterval(()=>{if(!document.hidden)kriteriaKu()},2000);setInterval(()=>{if(window.AKHIRPINDAI&&Date.now()-AKHIRPINDAI>300000){AKHIRPINDAI=Date.now();scan()}},30000)})();
 })();
 </script>
 <style id="premium">
